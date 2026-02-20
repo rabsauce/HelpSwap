@@ -94,8 +94,9 @@ export default function RequestDetailPage() {
       if (requestError) throw requestError
       setRequest(requestData as RequestWithSeeker)
 
-      // Fetch applications if user is the owner
-      if (requestData && user) {
+      // Fetch applications only if current user is the owner
+      const reqWithSeeker = requestData as RequestWithSeeker
+      if (requestData && user && reqWithSeeker.seeker_id === user.id) {
         const { data: applicationsData } = await supabase
           .from('applications')
           .select('*, assistant:users!applications_assistant_id_fkey(*)')
@@ -332,7 +333,7 @@ export default function RequestDetailPage() {
                 </AlertDialogContent>
               </AlertDialog>
             )}
-            {!isOwner && request.status === 'open' && !hasApplied && (
+            {user && !isOwner && request.status === 'open' && !hasApplied && (
               <Dialog open={applyDialogOpen} onOpenChange={setApplyDialogOpen}>
                 <DialogTrigger asChild>
                   <Button className="bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600">

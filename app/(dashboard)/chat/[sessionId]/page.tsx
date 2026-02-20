@@ -51,11 +51,20 @@ export default function ChatPage() {
 
   useEffect(() => {
     fetchSession()
-    subscribeToSession()
+    const supabase = createClient()
+    const channel = supabase
+      .channel(`session:${sessionId}`)
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'sessions', filter: `id=eq.${sessionId}` },
+        (payload) => {
+          setSession((prev) => prev ? { ...prev, ...payload.new } : null)
+        }
+      )
+      .subscribe()
 
     return () => {
-      const supabase = createClient()
-      supabase.channel(`session:${sessionId}`).unsubscribe()
+      channel.unsubscribe()
     }
   }, [sessionId])
 
@@ -83,26 +92,6 @@ export default function ChatPage() {
     } finally {
       setLoading(false)
     }
-  }
-
-  const subscribeToSession = () => {
-    const supabase = createClient()
-    
-    supabase
-      .channel(`session:${sessionId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: 'UPDATE',
-          schema: 'public',
-          table: 'sessions',
-          filter: `id=eq.${sessionId}`,
-        },
-        (payload) => {
-          setSession((prev) => prev ? { ...prev, ...payload.new } : null)
-        }
-      )
-      .subscribe()
   }
 
   const handleStartTimer = async () => {
@@ -412,7 +401,7 @@ export default function ChatPage() {
           </CardHeader>
           <ChatWindow
             sessionId={sessionId}
-            currentUserId={user!.id}
+            currentUserId={user?.id ?? ''}
             participants={{
               seeker: session.seeker,
               assistant: session.assistant,

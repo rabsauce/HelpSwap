@@ -24,17 +24,34 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   fetchUser: async () => {
     const supabase = createClient()
     set({ loading: true })
-    
+
     try {
       const { data: { user: authUser } } = await supabase.auth.getUser()
-      
+
       if (authUser) {
-        const { data: profile } = await supabase
+        let { data: profile } = await supabase
           .from('users')
           .select('*')
           .eq('id', authUser.id)
           .single()
-        
+
+        // Auto-create profile if auth user exists but profile row is missing
+        // (e.g. handle_new_user trigger didn't fire)
+        if (!profile) {
+          const meta = authUser.user_metadata || {}
+          const { data: newProfile } = await (supabase.from('users') as any)
+            .insert({
+              id: authUser.id,
+              email: authUser.email!,
+              full_name: meta.full_name || meta.name || null,
+              avatar_url: meta.avatar_url || meta.picture || null,
+              credit_balance: 5, // signup bonus
+            })
+            .select()
+            .single()
+          profile = newProfile
+        }
+
         set({ user: profile, loading: false })
       } else {
         set({ user: null, loading: false })

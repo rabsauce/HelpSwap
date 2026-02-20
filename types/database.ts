@@ -664,7 +664,7 @@ export interface Database {
           from_user: string
           to_user: string
           amount: number
-          session_id: string
+          p_session_id: string
         }
         Returns: boolean
       }

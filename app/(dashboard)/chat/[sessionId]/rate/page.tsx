@@ -46,8 +46,11 @@ export default function RatePage() {
   }, [sessionId, user])
 
   const fetchSession = async () => {
-    if (!user) return
-    
+    if (!user) {
+      setLoading(false)
+      return
+    }
+
     const supabase = createClient()
     setLoading(true)
 

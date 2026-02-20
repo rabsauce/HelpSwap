@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/store/useAuthStore'
 import { createClient } from '@/lib/supabase/client'
@@ -45,6 +45,16 @@ export default function SettingsPage() {
   const [supportMessage, setSupportMessage] = useState('')
   const [supportLoading, setSupportLoading] = useState(false)
   const [supportSent, setSupportSent] = useState(false)
+
+  // Re-sync form state when user loads from auth store
+  useEffect(() => {
+    if (user) {
+      setFullName(user.full_name || '')
+      setBio(user.bio || '')
+      setSkills(user.skills || [])
+      setCurrentRate(user.current_rate?.toString() || '1.0')
+    }
+  }, [user])
 
   const maxRate = REPUTATION_LEVELS[user?.reputation_level ? user.reputation_level - 1 : 0]?.maxRate || 1.0
 
